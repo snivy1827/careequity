@@ -1,0 +1,52 @@
+name: CareEquity weekly
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 1 * * 3'
+concurrency:
+  group: careequity-publication
+  cancel-in-progress: false
+permissions:
+  contents: read
+jobs:
+  forecast:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Download and validate Taiwan CDC data
+        run: |
+          curl --fail --silent --show-error --location --proto '=https' --retry 3 --max-time 60 https://od.cdc.gov.tw/eic/RODS_Influenza_like_illness.csv -o "$RUNNER_TEMP/cdc.csv"
+          python3 weekly.py "$RUNNER_TEMP/cdc.csv"
+      - name: Check snapshot and publish forecast ledger
+        run: |
+          python3 -m unittest -v
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add archive.json index.html
+          if ! git diff --cached --quiet; then
+            git commit -m 'Record CDC forecast and newly available observations'
+            git push origin HEAD:main
+          fi
+          mkdir -p _site
+          cp index.html archive.json _site/
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+  deploy:
+    needs: forecast
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/deploy-pages@v4
+        id: deployment

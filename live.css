@@ -1,0 +1,12 @@
+#modes{display:flex;gap:6px;margin:20px 0 0;border-bottom:1px solid var(--border);overflow:auto}
+#modes button{padding:12px 18px;color:var(--muted);border-bottom:3px solid transparent;white-space:nowrap}
+#modes button[aria-pressed=true]{color:var(--teal);border-color:var(--teal)}
+body:not(.historical) .chart,body:not(.historical) #year,body.tracker .grid,.historical #livePanel{display:none}
+#livePanel{margin-top:18px}#livePanel:empty{display:none}
+#livePanel p{margin:8px 0 14px}#livePanel table{border-collapse:collapse;width:100%;font-size:14px;text-align:right;white-space:nowrap}
+#livePanel td,#livePanel th{padding:10px;border-bottom:1px solid var(--border)}
+#livePanel th{background:#edf6f5}#livePanel td:first-child,#livePanel th:first-child{text-align:left}
+.scroller{overflow:auto}details{padding:14px 0;border-top:1px solid var(--border)}summary{cursor:pointer;font-weight:600}
+#livePanel a{margin-top:14px}.badge{color:var(--teal);font-size:13px;font-weight:bold}
+.live #note{margin-top:12px}.live .metrics b{font-size:clamp(24px,2.7vw,38px)}
+@media(max-width:620px){#modes{gap:1px;justify-content:space-between}#modes button{padding:9px 2px;font-size:12px}#livePanel td,#livePanel th{padding:9px 6px;font-size:12px}.live .metrics b{font-size:24px}}
