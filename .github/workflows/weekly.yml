@@ -28,6 +28,8 @@ jobs:
           retention-days: 2
   forecast:
     needs: download
+    outputs:
+      fresh: ${{ steps.validate.outputs.fresh }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -41,23 +43,20 @@ jobs:
           pattern: cdc-*
           path: inputs
       - name: Validate official source and forecast
+        id: validate
         run: |
           for csv in inputs/*/cdc.csv; do
             if test -s "$csv" && python3 weekly.py "$csv"; then
               echo "Validated $csv"
+              echo "fresh=true" >> "$GITHUB_OUTPUT"
               exit 0
             fi
           done
-          if test "$(TZ=Asia/Taipei date +%F)" = "2026-12-22"; then
-            echo "::warning::First release only, using checked Taiwan CDC snapshot from Dec 22"
-            gzip -dc seed-20261222.csv.gz > "$RUNNER_TEMP/seed.csv"
-            echo "58de405fcd8c738f91b555e84412a6efd8dc4c96d6b52b5b4dd3b48660cbd8e5  $RUNNER_TEMP/seed.csv" | sha256sum --check
-            python3 weekly.py "$RUNNER_TEMP/seed.csv"
-            exit 0
-          fi
-          echo "::error::No runner supplied a current valid CDC release"
-          exit 1
+          echo "fresh=false" >> "$GITHUB_OUTPUT"
+          echo "::warning::CDC data unavailable or incomplete. Previous website and archive retained."
+          echo "Skipped publication. No complete CDC download for the previous week. Existing Pages version retained." >> "$GITHUB_STEP_SUMMARY"
       - name: Check snapshot and publish forecast ledger
+        if: steps.validate.outputs.fresh == 'true'
         run: |
           python3 -m unittest -v
           git config user.name 'github-actions[bot]'
@@ -70,10 +69,12 @@ jobs:
           mkdir -p _site
           cp index.html archive.json _site/
       - uses: actions/upload-pages-artifact@v4
+        if: steps.validate.outputs.fresh == 'true'
         with:
           path: _site
   deploy:
     needs: forecast
+    if: needs.forecast.outputs.fresh == 'true'
     permissions:
       pages: write
       id-token: write
@@ -85,4 +86,3 @@ jobs:
     steps:
       - uses: actions/deploy-pages@v4
         id: deployment
-
