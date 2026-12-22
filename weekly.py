@@ -119,7 +119,21 @@ if __name__=='__main__':
     book=Path('archive.json')
     ledger=json.loads(book.read_text('utf8')) if book.exists() else {}
     now=datetime.now(TZ)
-    update(parse(blob),ledger,now,hashlib.sha256(blob).hexdigest())
+    data=parse(blob)
+    digest=hashlib.sha256(blob).hexdigest()
+    cutoff=sunday(now.date())-W
+    if not all(complete(data.get(cutoff-i*W)) for i in range(8)):
+        raise ValueError('Incomplete eight-week input')
+    receipt=Path(sys.argv[1]).with_name('receipt.json')
+    meta=dict(provider='Taiwan CDC',week=label(cutoff),sha256=digest)
+    if receipt.exists():
+        meta=json.loads(receipt.read_text('utf8'))
+        assert meta['week']==label(cutoff) and meta['sha256']==digest
+    key=label(cutoff+2*W)
+    new=key not in ledger
+    update(data,ledger,now,digest)
+    if new:ledger[key]['source']=meta
+    Path('source.json').write_text(json.dumps(dict(**meta,checked=now.isoformat(timespec='seconds')),indent=2)+'\n')
     html=render(ledger)
     book.write_text(json.dumps(ledger,indent=2)+'\n','utf8')
     Path('index.html').write_text(html,'utf8')

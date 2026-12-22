@@ -9,3 +9,8 @@ For local reproduction in a clean checkout use Python 3.10+, download the [CDC C
 
 Data from [Taiwan CDC](https://data.gov.tw/dataset/14584), [Ministry of the Interior](https://data.gov.tw/dataset/8410) and [Ministry of Health and Welfare](https://data.gov.tw/dataset/6473). Boundaries adapted from [g0v/twgeojson](https://github.com/g0v/twgeojson), CC0. OpenAI Codex assisted development, testing, analysis and documentation. Predictions use a numerical nearest-neighbor model.
 The Dec 22 launch used a SHA-256 verified public CDC snapshot under the Taiwan Open Government Data License v1.0. Subsequent runs require a complete online download on GitHub-hosted runners. When downloads fail, the run summary reports the skip, the deploy job is skipped, and the existing site and ledger are retained.
+
+## Cloud-only sources
+GitHub Actions prefers direct CDC downloads. The fallback is the public [Taiwan CDC vintages archive](https://github.com/aakhmetz/taiwan-cdc-vintages), maintained independently and currently planned through July 31, 2027. We read only the compressed RODS influenza-like illness CSV, verify the archive manifest digest and size, check the frozen training period against the Dec 22 official data and require the preceding eight complete weeks across 19 regions. A mirror checksum detects corruption but is not an independent certification of future revisions. If no current release passes, keep the prior deployment. See [source.json](https://snivy1827.github.io/careequity/source.json) for the latest successful source check. A repeat check never replaces the first forecast or its original input digest.
+
+Manual runs also replay three real December 2026 releases with a simulated clock in memory. Those results never enter the prospective tracker.
