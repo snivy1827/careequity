@@ -3,5 +3,10 @@
   "tag": "v2026-12-22T020731Z",
   "week": "2026-W50",
   "sha256": "58de405fcd8c738f91b555e84412a6efd8dc4c96d6b52b5b4dd3b48660cbd8e5",
-  "checked": "2026-12-22T16:22:18+08:00"
+  "audit_matches": true,
+  "audit_total": 11736.1,
+  "event": "workflow_dispatch",
+  "run": "51249056013",
+  "forecast_status": "locked",
+  "checked": "2026-12-23T12:41:25+08:00"
 }
