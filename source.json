@@ -5,8 +5,8 @@
   "sha256": "58de405fcd8c738f91b555e84412a6efd8dc4c96d6b52b5b4dd3b48660cbd8e5",
   "audit_matches": true,
   "audit_total": 11736.1,
-  "event": "workflow_dispatch",
-  "run": "51249056013",
+  "event": "schedule",
+  "run": "51273671572",
   "forecast_status": "locked",
-  "checked": "2026-12-23T12:41:25+08:00"
+  "checked": "2026-12-23T15:14:51+08:00"
 }
