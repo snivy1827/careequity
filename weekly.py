@@ -1,5 +1,5 @@
 """Generate a future-only Taiwan CDC forecast. Standard library, Python 3.10+."""
-import csv, io, json, hashlib, math, sys, heapq
+import csv, io, json, hashlib, math, sys, heapq, os
 from pathlib import Path
 from datetime import date, datetime, timezone, timedelta
 from statistics import median
@@ -132,7 +132,16 @@ if __name__=='__main__':
     key=label(cutoff+2*W)
     new=key not in ledger
     update(data,ledger,now,digest)
-    if new:ledger[key]['source']=meta
+    if new:
+        ledger[key]['source']=meta
+        result='new'
+    else:
+        # Recompute for audit only. Never overwrite an issued forecast.
+        check=issue(data,cutoff+2*W,2)['forecast']
+        result='locked'
+        meta=dict(meta,audit_matches=check==ledger[key]['forecast'],audit_total=round(sum(check),1))
+        print('Audit forecast',key,'total',round(sum(check),1),'matches issued',check==ledger[key]['forecast'])
+    meta=dict(meta,event=os.getenv('GITHUB_EVENT_NAME','local'),run=os.getenv('GITHUB_RUN_ID'),forecast_status=result)
     Path('source.json').write_text(json.dumps(dict(**meta,checked=now.isoformat(timespec='seconds')),indent=2)+'\n')
     html=render(ledger)
     book.write_text(json.dumps(ledger,indent=2)+'\n','utf8')

@@ -3,12 +3,29 @@ on:
   workflow_dispatch:
   schedule:
     - cron: '17 1 * * 3'
+    - cron: '37 4 * * 3'
+    - cron: '23 8 * * 3'
+    - cron: '47 13 * * 3'
+    - cron: '17 1 * * 4'
+run-name: CareEquity ${{ github.event.schedule || github.event_name }}
 concurrency:
   group: careequity-publication
   cancel-in-progress: false
 permissions:
   contents: read
 jobs:
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    outputs:
+      needed: ${{ steps.check.outputs.needed }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+      - id: check
+        run: python3 publication.py check
   replay:
     if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
@@ -20,6 +37,8 @@ jobs:
       - name: Test historical weekly transitions in memory
         run: python3 mirror.py replay
   mirror:
+    needs: gate
+    if: needs.gate.outputs.needed == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -39,6 +58,8 @@ jobs:
             receipt.json
           retention-days: 2
   download:
+    needs: gate
+    if: needs.gate.outputs.needed == 'true'
     strategy:
       fail-fast: false
       matrix:
@@ -56,10 +77,11 @@ jobs:
           path: cdc.csv
           retention-days: 2
   forecast:
-    needs: [download, mirror]
-    if: ${{ !cancelled() }}
+    needs: [gate, download, mirror]
+    if: ${{ !cancelled() && needs.gate.outputs.needed == 'true' }}
     outputs:
       fresh: ${{ steps.validate.outputs.fresh }}
+      hashes: ${{ steps.snapshot.outputs.hashes }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -87,7 +109,9 @@ jobs:
           echo "fresh=false" >> "$GITHUB_OUTPUT"
           echo "::warning::CDC data unavailable or incomplete. Previous website and archive retained."
           echo "Skipped publication. No complete CDC download for the previous week. Existing Pages version retained." >> "$GITHUB_STEP_SUMMARY"
+          exit 1
       - name: Check snapshot and publish forecast ledger
+        id: snapshot
         if: steps.validate.outputs.fresh == 'true'
         run: |
           python3 -m unittest -v
@@ -100,6 +124,7 @@ jobs:
           fi
           mkdir -p _site
           cp index.html archive.json source.json _site/
+          python3 -c 'from publication import hashes; import json; print("hashes="+json.dumps(hashes()))' >> "$GITHUB_OUTPUT"
       - uses: actions/upload-pages-artifact@v4
         if: steps.validate.outputs.fresh == 'true'
         with:
@@ -118,3 +143,15 @@ jobs:
     steps:
       - uses: actions/deploy-pages@v4
         id: deployment
+  verify:
+    needs: [forecast, deploy]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify public Pages files
+        env:
+          EXPECTED: ${{ needs.forecast.outputs.hashes }}
+        run: python3 publication.py verify
